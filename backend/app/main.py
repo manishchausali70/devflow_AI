@@ -1,8 +1,14 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
+from .agent_routes import router as agents_router
 from .auth import router as auth_router
 from .config import get_settings
+from .execution_routes import router as executions_router
+from .knowledge import router as knowledge_router
+from .orchestration import router as orchestration_router
+from .projects import router as projects_router
+from .workflows import router as workflows_router
 
 settings = get_settings()
 app = FastAPI(title="DevFlow AI API", version="0.1.0")
@@ -13,7 +19,16 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
-app.include_router(auth_router, prefix="/api/v1")
+for router in (
+    auth_router,
+    projects_router,
+    workflows_router,
+    agents_router,
+    orchestration_router,
+    executions_router,
+    knowledge_router,
+):
+    app.include_router(router, prefix="/api/v1")
 
 
 @app.get("/health")
