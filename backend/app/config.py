@@ -14,7 +14,7 @@ class Settings(BaseSettings):
     access_token_expire_minutes: int = 60
     frontend_origin: str = "http://localhost:3000"
     gemini_api_key: Optional[str] = None
-    gemini_model: str = "gemini-2.5-flash"
+    gemini_model: str = "gemini-3.5-flash-lite"
     execution_max_attempts: int = Field(default=2, ge=1, le=5)
     upload_dir: str = "./uploads"
 

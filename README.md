@@ -60,7 +60,7 @@ Open <http://localhost:3000>. API health and interactive API documentation are a
 | `ACCESS_TOKEN_EXPIRE_MINUTES` | Login session lifetime | `60` |
 | `FRONTEND_ORIGIN` | Exact allowed browser origin | `http://localhost:3000` |
 | `GEMINI_API_KEY` | Enables Gemini agent calls | Unset |
-| `GEMINI_MODEL` | Gemini model name | `gemini-2.5-flash` |
+| `GEMINI_MODEL` | Gemini model name | `gemini-3.5-flash-lite` |
 | `EXECUTION_MAX_ATTEMPTS` | Maximum attempts for a workflow step | `2` |
 | `UPLOAD_DIR` | Private document storage directory | `./uploads` |
 | `APP_ENV` | Environment mode; production validates the JWT secret | `development` |
