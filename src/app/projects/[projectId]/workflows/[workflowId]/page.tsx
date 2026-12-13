@@ -9,17 +9,24 @@ import {
   applyNodeChanges,
   Background,
   Controls,
+  Handle,
+  MarkerType,
   MiniMap,
+  Position,
   ReactFlow,
   useEdgesState,
   useNodesState,
   type Connection,
   type Edge,
   type Node,
+  type NodeProps,
 } from "@xyflow/react";
 import { useCallback, useEffect, useState } from "react";
+import { Bot, Check, Play, StickyNote, type LucideIcon } from "lucide-react";
 import AppShell from "@/components/workspace/app-shell";
+import { AGENT_OPTIONS } from "@/lib/agents";
 import { api } from "@/lib/api";
+import { createDevelopmentWorkflowTemplate } from "@/lib/workflow-template";
 import type { Execution, Workflow, WorkflowNode } from "@/lib/types";
 
 type CanvasNode = Node<{
@@ -28,7 +35,46 @@ type CanvasNode = Node<{
   config: Record<string, unknown>;
 }>;
 
-const agentTypes = ["research", "coding", "planning", "analysis", "documentation", "testing"];
+const agentTypes = AGENT_OPTIONS.map(({ id }) => id);
+const nodeIcons: Record<WorkflowNode["kind"], LucideIcon> = {
+  trigger: Play,
+  agent: Bot,
+  output: Check,
+  note: StickyNote,
+};
+
+function WorkflowCardNode({ data }: NodeProps<CanvasNode>) {
+  const Icon = nodeIcons[data.kind];
+  const agent = AGENT_OPTIONS.find((option) => option.id === data.config.agent_type);
+  const detail =
+    typeof data.config.task === "string"
+      ? data.config.task
+      : typeof data.config.content === "string"
+        ? data.config.content
+        : "";
+  const kindLabel = agent?.name ?? (data.kind === "trigger" ? "Start" : data.kind);
+
+  return (
+    <div
+      className={[
+        "workflow-node-card",
+        `workflow-node-${data.kind}`,
+        agent ? `workflow-agent-${agent.id}` : "",
+      ].filter(Boolean).join(" ")}
+    >
+      <Handle type="target" position={Position.Top} />
+      <span className="workflow-node-copy">
+        <span className="workflow-node-kind">{kindLabel}</span>
+        <strong>{data.label}</strong>
+        {detail && <span className="workflow-node-description" title={detail}>{detail}</span>}
+      </span>
+      <Icon className="workflow-node-icon" aria-hidden="true" size={25} strokeWidth={2.2} />
+      <Handle type="source" position={Position.Bottom} />
+    </div>
+  );
+}
+
+const nodeTypes = { workflow: WorkflowCardNode };
 
 export default function WorkflowEditorPage() {
   const { projectId, workflowId } = useParams<{ projectId: string; workflowId: string }>();
@@ -59,7 +105,7 @@ export default function WorkflowEditorPage() {
       setNodes(
         data.nodes.map((node) => ({
           id: node.id,
-          type: "default",
+          type: "workflow",
           position: node.position,
           data: { label: node.label, kind: node.kind, config: node.config },
         })),
@@ -71,6 +117,7 @@ export default function WorkflowEditorPage() {
           target: edge.target,
           sourceHandle: edge.source_handle,
           targetHandle: edge.target_handle,
+          markerEnd: { type: MarkerType.ArrowClosed, color: "#475569" },
         })),
       );
       setPast([]);
@@ -86,7 +133,15 @@ export default function WorkflowEditorPage() {
   const onConnect = useCallback(
     (connection: Connection) => {
       recordSnapshot();
-      setEdges((current) => addEdge(connection, current));
+      setEdges((current) =>
+        addEdge(
+          {
+            ...connection,
+            markerEnd: { type: MarkerType.ArrowClosed, color: "#475569" },
+          },
+          current,
+        ),
+      );
     },
     [recordSnapshot, setEdges],
   );
@@ -94,14 +149,51 @@ export default function WorkflowEditorPage() {
   function addNode(kind: WorkflowNode["kind"]) {
     recordSnapshot();
     const id = crypto.randomUUID();
-    const position = { x: 100 + (nodes.length % 3) * 220, y: 120 + Math.floor(nodes.length / 3) * 140 };
+    const position = {
+      x: 250 + (nodes.length % 2 === 0 ? -70 : 70),
+      y: 20 + nodes.length * 130,
+    };
     const label = kind === "agent" ? "New agent" : kind === "note" ? "Note" : "Output";
     const config =
       kind === "agent" ? { agent_type: "analysis", task: "Complete the assigned task" } : {};
     setNodes((current) => [
       ...current,
-      { id, type: "default", position, data: { label, kind, config } },
+      {
+        id,
+        type: "workflow",
+        position,
+        data: { label, kind, config },
+      },
     ]);
+  }
+
+  function loadDevelopmentTemplate() {
+    if (
+      nodes.length > 0 &&
+      !window.confirm("Replace the current diagram with the full development flow? You can undo before saving.")
+    ) {
+      return;
+    }
+    const template = createDevelopmentWorkflowTemplate();
+    recordSnapshot();
+    setName(template.name);
+    setDescription(template.description);
+    setNodes(
+      template.nodes.map((node) => ({
+        id: node.id,
+        type: "workflow",
+        position: node.position,
+        data: { label: node.label, kind: node.kind, config: node.config },
+      })),
+    );
+    setEdges(
+      template.edges.map((edge) => ({
+        ...edge,
+        id: `${edge.source}-${edge.target}`,
+        markerEnd: { type: MarkerType.ArrowClosed, color: "#475569" },
+      })),
+    );
+    setError("");
   }
 
   async function saveWorkflow(): Promise<boolean> {
@@ -187,6 +279,60 @@ export default function WorkflowEditorPage() {
     );
   }
 
+  function arrangeDiagram() {
+    if (nodes.length === 0) return;
+    const nodeIds = new Set(nodes.map((node) => node.id));
+    const incoming = new Map(nodes.map((node) => [node.id, [] as string[]]));
+    for (const edge of edges) {
+      if (nodeIds.has(edge.source) && nodeIds.has(edge.target)) {
+        incoming.get(edge.target)?.push(edge.source);
+      }
+    }
+
+    const pending = new Set(nodeIds);
+    const levels = new Map<string, number>();
+    while (pending.size > 0) {
+      const ready = [...pending].filter((nodeId) =>
+        (incoming.get(nodeId) ?? []).every((parentId) => levels.has(parentId)),
+      );
+      if (ready.length === 0) {
+        setError("Cannot arrange a workflow with a cycle.");
+        return;
+      }
+      for (const nodeId of ready) {
+        const parentLevels = (incoming.get(nodeId) ?? []).map((parentId) => levels.get(parentId) ?? 0);
+        levels.set(nodeId, parentLevels.length === 0 ? 0 : Math.max(...parentLevels) + 1);
+        pending.delete(nodeId);
+      }
+    }
+
+    const grouped = new Map<number, string[]>();
+    for (const node of nodes) {
+      const level = levels.get(node.id) ?? 0;
+      grouped.set(level, [...(grouped.get(level) ?? []), node.id]);
+    }
+    const positions = new Map<string, { x: number; y: number }>();
+    for (const [level, nodeIdsAtLevel] of grouped) {
+      const count = nodeIdsAtLevel.length;
+      nodeIdsAtLevel.forEach((nodeId, index) => {
+        const x =
+          count === 1
+            ? 250 + (level % 2 === 0 ? -70 : 70)
+            : 250 - ((count - 1) * 300) / 2 + index * 300;
+        positions.set(nodeId, { x, y: 20 + level * 130 });
+      });
+    }
+
+    recordSnapshot();
+    setError("");
+    setNodes((current) =>
+      current.map((node) => {
+        const position = positions.get(node.id);
+        return position ? { ...node, position } : node;
+      }),
+    );
+  }
+
   function undo() {
     if (past.length === 0) return;
     const snapshot = past[past.length - 1];
@@ -233,6 +379,8 @@ export default function WorkflowEditorPage() {
         <div className="workflow-tools">
           <button className="button button-quiet" onClick={undo} disabled={past.length === 0}>Undo</button>
           <button className="button button-quiet" onClick={redo} disabled={future.length === 0}>Redo</button>
+          <button className="button button-quiet" onClick={arrangeDiagram} disabled={nodes.length === 0}>Auto arrange</button>
+          <button className="button button-quiet" onClick={loadDevelopmentTemplate}>Full development template</button>
           <button className="button button-quiet" onClick={() => addNode("agent")}>＋ Agent</button>
           <button className="button button-quiet" onClick={() => addNode("note")}>＋ Note</button>
           <button className="button button-quiet" onClick={() => addNode("output")}>＋ Output</button>
@@ -253,6 +401,7 @@ export default function WorkflowEditorPage() {
           <ReactFlow
             nodes={nodes}
             edges={edges}
+            nodeTypes={nodeTypes}
             onNodesChange={(changes) => setNodes((current) => applyNodeChanges(changes, current))}
             onEdgesChange={(changes) => {
               if (changes.some((change) => change.type === "remove")) recordSnapshot();
@@ -262,7 +411,7 @@ export default function WorkflowEditorPage() {
             onNodeDragStart={recordSnapshot}
             fitView
           >
-            <Background />
+            <Background color="#d9dee6" gap={24} size={1} />
             <Controls />
             <MiniMap />
           </ReactFlow>

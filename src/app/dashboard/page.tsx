@@ -1,12 +1,14 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { useRouter } from "next/navigation";
+import { useEffect, useState, type FormEvent } from "react";
 import AppShell from "@/components/workspace/app-shell";
 import { api } from "@/lib/api";
 import type { Analytics, Execution, Project } from "@/lib/types";
 
 export default function DashboardPage() {
+  const router = useRouter();
   const [projects, setProjects] = useState<Project[]>([]);
   const [analytics, setAnalytics] = useState<Analytics | null>(null);
   const [recent, setRecent] = useState<Execution[]>([]);
@@ -14,22 +16,6 @@ export default function DashboardPage() {
   const [description, setDescription] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
-
-  const load = useCallback(async () => {
-    try {
-      const [projectList, overview, executions] = await Promise.all([
-        api.get<Project[]>("/projects"),
-        api.get<Analytics>("/analytics/overview"),
-        api.get<Execution[]>("/executions/recent?limit=6"),
-      ]);
-      setProjects(projectList);
-      setAnalytics(overview);
-      setRecent(executions);
-      setError("");
-    } catch (requestError) {
-      setError(requestError instanceof Error ? requestError.message : "Could not load workspace.");
-    }
-  }, []);
 
   useEffect(() => {
     let active = true;
@@ -59,10 +45,8 @@ export default function DashboardPage() {
     setBusy(true);
     setError("");
     try {
-      await api.post<Project>("/projects", { name, description });
-      setName("");
-      setDescription("");
-      await load();
+      const project = await api.post<Project>("/projects", { name, description });
+      router.push(`/projects/${project.id}`);
     } catch (requestError) {
       setError(requestError instanceof Error ? requestError.message : "Could not create project.");
     } finally {

@@ -61,10 +61,28 @@ async def run_agent(
     if agent_type not in AGENT_DESCRIPTIONS:
         raise HTTPException(status_code=422, detail="Unsupported agent type")
     name, description = AGENT_DESCRIPTIONS[agent_type]
-    prompt = (
-        f"You are the {name} specialist. {description}\n"
-        "Follow the task and context supplied by the user. Do not claim to have performed "
-        "actions or verified facts that are not present in the context.\n\n"
-        f"Task:\n{task}\n\nContext:\n{context or '(none provided)'}"
+    coding_instructions = (
+        "For coding tasks, deliver a complete implementation rather than advice or isolated snippets. "
+        "Use these Markdown sections in this exact order: ## Assumptions, ## File tree, ## Files, and "
+        "## Setup and run. Put the complete project tree in a fenced text block under ## File tree. Under "
+        "## Files, include each file from that tree in the same order, with a ### relative/path heading and "
+        "a fenced source block containing its full contents; use a suitable language label for each block. "
+        "Use a longer fence when needed to safely contain backticks inside a file. Include all files required "
+        "by the requested scope, such as frontend, backend, configuration, and supporting files. Keep files "
+        "consistent and use the requested language as the primary language; explain any additional language "
+        "needed for a project layer. Do not omit required files, use ellipses, or claim the implementation is "
+        "complete if response limits prevent including it all. Never invent credentials; identify required "
+        "secret environment variables instead."
+        if agent_type == "coding"
+        else ""
     )
+    prompt_parts = [
+        f"You are the {name} specialist. {description}",
+        "Follow the task and context supplied by the user. Do not claim to have performed "
+        "actions or verified facts that are not present in the context.",
+    ]
+    if coding_instructions:
+        prompt_parts.append(coding_instructions)
+    prompt_parts.append(f"Task:\n{task}\n\nContext:\n{context or '(none provided)'}")
+    prompt = "\n\n".join(prompt_parts)
     return await provider.generate(prompt)

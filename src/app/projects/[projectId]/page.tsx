@@ -4,7 +4,9 @@ import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import AppShell from "@/components/workspace/app-shell";
+import { AGENT_OPTIONS } from "@/lib/agents";
 import { api } from "@/lib/api";
+import { createDevelopmentWorkflowTemplate } from "@/lib/workflow-template";
 import type {
   Activity,
   Analytics,
@@ -88,22 +90,9 @@ export default function ProjectPage() {
   async function createWorkflow() {
     setBusy(true);
     setError("");
-    const triggerId = crypto.randomUUID();
-    const agentId = crypto.randomUUID();
-    const outputId = crypto.randomUUID();
     try {
       const workflow = await api.post<Workflow>(`/projects/${projectId}/workflows`, {
-        name: "Untitled workflow",
-        description: "",
-        nodes: [
-          { id: triggerId, kind: "trigger", label: "Task input", position: { x: 80, y: 120 }, config: {} },
-          { id: agentId, kind: "agent", label: "Planning agent", position: { x: 360, y: 120 }, config: { agent_type: "planning" } },
-          { id: outputId, kind: "output", label: "Final output", position: { x: 640, y: 120 }, config: {} },
-        ],
-        edges: [
-          { source: triggerId, target: agentId },
-          { source: agentId, target: outputId },
-        ],
+        ...createDevelopmentWorkflowTemplate(),
       });
       router.push(`/projects/${projectId}/workflows/${workflow.id}`);
     } catch (requestError) {
@@ -254,6 +243,47 @@ export default function ProjectPage() {
               ["Documents", project.document_count],
             ].map(([label, value]) => <article className="metric-card" key={label}><span className="muted">{label}</span><strong>{value}</strong></article>)}
           </section>
+
+          <div className="content-grid">
+            <section className="panel">
+              <div className="panel-heading">
+                <div><p className="eyebrow">SPECIALIST WORKSPACE</p><h2>Choose an agent</h2></div>
+                <span className="panel-count">{AGENT_OPTIONS.length}</span>
+              </div>
+              <div className="agent-grid">
+                {AGENT_OPTIONS.map((agent) => (
+                  <Link
+                    className="panel agent-card"
+                    href={`/projects/${projectId}/agents/${agent.id}`}
+                    key={agent.id}
+                  >
+                    <span className="agent-icon">{agent.name.slice(0, 1)}</span>
+                    <h2>{agent.name}</h2>
+                    <p className="muted">{agent.description}</p>
+                  </Link>
+                ))}
+              </div>
+            </section>
+            <section className="panel">
+              <div className="panel-heading">
+                <div><p className="eyebrow">VISUAL BUILDER</p><h2>Workflow diagram</h2></div>
+                <span className="panel-count">{workflows.length}</span>
+              </div>
+              <p className="muted">Connect task inputs, specialist agents, and outputs in a visual workflow.</p>
+              {workflows[0] ? (
+                <Link
+                  className="button button-secondary"
+                  href={`/projects/${projectId}/workflows/${workflows[0].id}`}
+                >
+                  Open diagram
+                </Link>
+              ) : (
+                <button className="button button-primary" onClick={() => void createWorkflow()} disabled={busy}>
+                  {busy ? "Working…" : "Create diagram"}
+                </button>
+              )}
+            </section>
+          </div>
 
           <div className="content-grid">
             <section className="panel">

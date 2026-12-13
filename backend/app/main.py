@@ -12,9 +12,13 @@ from .workflows import router as workflows_router
 
 settings = get_settings()
 app = FastAPI(title="DevFlow AI API", version="0.1.0")
+allowed_origins = [settings.frontend_origin]
+if settings.app_env.lower() == "development":
+    allowed_origins.append("http://127.0.0.1:3101")
+
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=[settings.frontend_origin],
+    allow_origins=allowed_origins,
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],

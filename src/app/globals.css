@@ -842,38 +842,114 @@ a {
 }
 
 .workflow-canvas {
-  height: 530px;
+  height: 760px;
   overflow: hidden;
   border: 1px solid rgba(255, 255, 255, 0.09);
   border-radius: 13px;
-  background: #0c0e17;
+  background: #fff;
 }
 
-.workflow-canvas .react-flow__node {
-  min-width: 150px;
-  padding: 13px 15px;
-  border: 1px solid rgba(153, 128, 245, 0.35);
-  border-radius: 10px;
-  background: #171725;
-  color: #eeeafc;
+.workflow-canvas .react-flow__node-workflow {
+  width: 250px;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.workflow-node-card {
+  position: relative;
+  display: flex;
+  min-height: 100px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 16px;
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  border-radius: 4px;
+  color: #fff;
+  box-shadow: 0 3px 8px rgba(15, 23, 42, 0.2);
+}
+
+.workflow-node-trigger { background: #961b1b; }
+.workflow-node-agent { background: #2e5591; }
+.workflow-agent-research { background: #bd2020; }
+.workflow-agent-coding { background: #2e5591; }
+.workflow-agent-planning { background: #3b642d; }
+.workflow-agent-analysis { background: #657837; }
+.workflow-agent-documentation { background: #278783; }
+.workflow-agent-testing { background: #d66b28; }
+.workflow-node-output { background: #78834b; }
+.workflow-node-note { background: #566273; }
+
+.workflow-node-copy {
+  display: grid;
+  min-width: 0;
+  gap: 5px;
+}
+
+.workflow-node-kind {
+  color: rgba(255, 255, 255, 0.76);
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.workflow-node-copy strong {
+  overflow: hidden;
   font-size: 12px;
-  box-shadow: 0 8px 25px rgba(0, 0, 0, 0.25);
+  text-overflow: ellipsis;
+  text-transform: uppercase;
+}
+
+.workflow-node-description {
+  display: -webkit-box;
+  overflow: hidden;
+  color: rgba(255, 255, 255, 0.88);
+  font-size: 10px;
+  line-height: 1.35;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+}
+
+.workflow-node-icon {
+  flex: 0 0 auto;
+  opacity: 0.95;
+}
+
+.workflow-node-card .react-flow__handle {
+  width: 10px;
+  height: 10px;
+  border: 2px solid #fff;
+  background: #475569;
+}
+
+.react-flow__node-workflow.selected .workflow-node-card {
+  outline: 3px solid rgba(71, 85, 105, 0.28);
+  outline-offset: 3px;
 }
 
 .workflow-canvas .react-flow__edge-path {
-  stroke: #9d89f2;
+  stroke: #475569;
+  stroke-width: 2;
 }
 
 .workflow-canvas .react-flow__controls button,
 .workflow-canvas .react-flow__minimap {
-  border-color: rgba(255, 255, 255, 0.11);
-  background: #171925;
-  color: #d6d2e5;
-  fill: #d6d2e5;
+  border-color: #cbd5e1;
+  background: #fff;
+  color: #334155;
+  fill: #334155;
+}
+
+.workflow-canvas .react-flow__controls button:hover {
+  background: #f1f5f9;
 }
 
 .node-panel {
-  max-height: 530px;
+  max-height: 760px;
   overflow-y: auto;
 }
 
@@ -941,6 +1017,40 @@ a {
   white-space: pre-wrap;
 }
 
+.coding-output-heading {
+  margin: 18px 0 9px;
+  color: #eeedf5;
+  font-size: 14px;
+}
+
+.coding-output-line {
+  margin: 5px 0;
+  color: #aaa8b6;
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.coding-output-spacer {
+  height: 7px;
+}
+
+.generated-code-block {
+  margin: 10px 0 16px;
+}
+
+.generated-code-language {
+  display: inline-block;
+  margin: 0 0 6px 2px;
+  color: #79b98c;
+  font-size: 10px;
+}
+
+.output-panel pre.generated-code {
+  overflow: auto;
+  color: #86efac;
+  white-space: pre;
+}
+
 .agent-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -949,7 +1059,18 @@ a {
 }
 
 .agent-card {
+  display: block;
   padding: 17px;
+}
+
+.agent-card:hover {
+  border-color: rgba(172, 151, 255, 0.3);
+  background: linear-gradient(145deg, rgba(28, 27, 43, 0.96), rgba(17, 19, 30, 0.96));
+}
+
+.agent-card:focus-visible {
+  outline: 2px solid rgba(160, 137, 255, 0.72);
+  outline-offset: 2px;
 }
 
 .agent-icon {
@@ -1108,7 +1229,7 @@ a {
   }
 
   .workflow-canvas {
-    height: 430px;
+    height: 560px;
   }
 
   .run-controls {

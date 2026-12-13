@@ -2,6 +2,18 @@ const API_BASE =
   process.env.NEXT_PUBLIC_API_URL?.replace(/\/$/, "") ??
   "http://localhost:8000/api/v1";
 
+function getApiBase(): string {
+  if (typeof window === "undefined") return API_BASE;
+
+  const apiUrl = new URL(API_BASE);
+  const browserHost = window.location.hostname;
+  const loopbackHosts = ["localhost", "127.0.0.1"];
+  if (loopbackHosts.includes(apiUrl.hostname) && loopbackHosts.includes(browserHost)) {
+    apiUrl.hostname = browserHost;
+  }
+  return apiUrl.toString().replace(/\/$/, "");
+}
+
 export class ApiError extends Error {
   constructor(
     message: string,
@@ -26,7 +38,7 @@ async function request<T>(
     requestBody = JSON.stringify(body);
   }
 
-  const response = await fetch(`${API_BASE}${path}`, {
+  const response = await fetch(`${getApiBase()}${path}`, {
     method,
     headers,
     body: requestBody,
