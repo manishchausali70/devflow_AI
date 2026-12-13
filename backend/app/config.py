@@ -15,6 +15,11 @@ class Settings(BaseSettings):
     frontend_origin: str = "http://localhost:3000"
     gemini_api_key: Optional[str] = None
     gemini_model: str = "gemini-3.5-flash-lite"
+    resend_api_key: Optional[str] = None
+    email_from: str = "DevFlow AI <onboarding@resend.dev>"
+    otp_resend_cooldown_seconds: int = Field(default=60, ge=1, le=3600)
+    otp_max_sends_per_hour: int = Field(default=5, ge=1, le=20)
+    otp_max_verify_attempts: int = Field(default=5, ge=1, le=10)
     execution_max_attempts: int = Field(default=2, ge=1, le=5)
     upload_dir: str = "./uploads"
 

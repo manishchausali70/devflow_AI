@@ -1,16 +1,28 @@
 # API reference
 
-The canonical interactive OpenAPI specification is served at `/docs` (Swagger UI) and `/openapi.json`. The API base path is `/api/v1`, except `/health`. Authenticated endpoints require the HttpOnly session cookie created by login or registration. Requests from the frontend must use credentials.
+The canonical interactive OpenAPI specification is served at `/docs` (Swagger UI) and `/openapi.json`. The API base path is `/api/v1`, except `/health`. Authenticated endpoints require the HttpOnly session cookie created after successful login OTP verification. Requests from the frontend must use credentials.
 
 ## Authentication
 
 | Method | Path | Purpose |
 | --- | --- | --- |
-| `POST` | `/auth/register` | Create an account and establish a session |
-| `POST` | `/auth/login` | Authenticate and establish a session |
+| `POST` | `/auth/register` | Create an account without starting a separate verification flow |
+| `POST` | `/auth/login` | Validate credentials and create a restricted login challenge (`202`) |
+| `GET` | `/auth/login/challenges/{challenge_id}` | Read login-code delivery status |
+| `POST` | `/auth/login/resend-otp` | Resend a login code after the cooldown |
+| `POST` | `/auth/login/verify-otp` | Verify the login code and establish a session |
+| `POST` | `/auth/send-otp` | Request a legacy email-verification code |
+| `POST` | `/auth/verify-otp` | Verify a legacy email-verification code |
+| `POST` | `/auth/resend-otp` | Resend a legacy email-verification code |
+| `POST` | `/auth/forgot-password` | Request a password-reset code |
+| `POST` | `/auth/reset-password` | Verify a reset code and set a new password |
 | `POST` | `/auth/logout` | Clear the session cookie |
 | `GET` | `/auth/me` | Read the current user |
 | `PATCH` | `/auth/me` | Update the current user's profile |
+
+Registration creates an unverified account without sending an OTP. On the existing login page, a successful email-and-password check starts the six-digit login challenge; only successful OTP verification issues the session cookie/JWT and marks the account verified. Login codes expire after five minutes, are stored as keyed hashes, allow five attempts, and cannot be reused. Resending has a 60-second cooldown and per-account/per-source hourly limits. Failed password attempts are also rate-limited. Existing accounts are marked verified by the additive migration. Forgot-password responses do not disclose whether an email is registered. Legacy email-verification endpoints remain available for compatibility; the login UI does not use them.
+
+Login verification uses `{"challenge_id":"...","otp":"123456"}`; login resend uses `{"challenge_id":"..."}`. Legacy email OTP requests use `{"email":"..."}` and verification uses `{"email":"...","otp":"123456"}`. Password reset uses `{"email":"...","otp":"123456","new_password":"..."}`. The API prefix is `/api/v1`; the paths above omit that common prefix.
 
 ## Projects and activity
 

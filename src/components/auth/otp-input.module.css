@@ -1,0 +1,41 @@
+.otpGroup {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: clamp(6px, 2vw, 11px);
+}
+
+.otpDigit {
+  width: 100%;
+  min-width: 0;
+  height: clamp(46px, 12vw, 56px);
+  border: 1px solid rgba(255, 255, 255, 0.13);
+  border-radius: 10px;
+  outline: none;
+  background: rgba(5, 6, 11, 0.52);
+  color: #f2effa;
+  font-size: 21px;
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+  text-align: center;
+  transition: border-color 150ms ease, box-shadow 150ms ease;
+}
+
+.otpDigit:focus {
+  border-color: rgba(160, 137, 255, 0.8);
+  box-shadow: 0 0 0 3px rgba(132, 105, 229, 0.16);
+}
+
+.otpDigit:disabled {
+  opacity: 0.6;
+}
+
+@media (max-width: 380px) {
+  .otpGroup {
+    gap: 5px;
+  }
+
+  .otpDigit {
+    border-radius: 8px;
+    font-size: 18px;
+  }
+}
